@@ -211,8 +211,8 @@ let dayCount=1;function sleepToNextDay(){dayCount++;$('#status').textContent='DA
 const audioCtx=(()=>{try{return new (window.AudioContext||window.webkitAudioContext)()}catch(e){return null}})();
 function clickSound(){if(!audioCtx)return;const t=audioCtx.currentTime;const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='square';o.frequency.setValueAtTime(1150,t);o.frequency.exponentialRampToValueAtTime(260,t+.035);g.gain.setValueAtTime(.045,t);g.gain.exponentialRampToValueAtTime(.001,t+.055);o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+.06)}
 function showHint(s){$('#hint').textContent=s;$('#hint').style.opacity=1;clearTimeout(showHint.t);showHint.t=setTimeout(()=>$('#hint').style.opacity=0,1400)}
-function start(){if(started)return;if(matchMedia('(orientation:portrait)').matches){showHint('ROTATE YOUR PHONE TO LANDSCAPE');return}started=true;$('#intro').style.opacity=0;setTimeout(()=>$('#intro').style.display='none',550);$('#hud').style.opacity=1;audioCtx?.resume();setLight(true);try{screen.orientation?.lock?.('landscape').catch(()=>{})}catch(e){}}
-$('#start').addEventListener('click',start);
+function start(){if(started)return;started=true;const intro=document.getElementById('intro');if(intro){intro.style.opacity='0';setTimeout(()=>{intro.style.display='none'},550)}const hud=document.getElementById('hud');if(hud)hud.style.opacity='1';if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});try{setLight(true)}catch(e){console.warn('Light initialisation:',e)}try{const lock=screen.orientation&&screen.orientation.lock;if(lock)lock.call(screen.orientation,'landscape').catch(()=>{})}catch(e){}}
+const enterButton=document.getElementById('start');if(enterButton){enterButton.addEventListener('click',start);enterButton.addEventListener('pointerup',e=>{e.preventDefault();start()});enterButton.onclick=start}
 // Mobile-only twin-stick controls: left virtual joystick, right drag-to-look, dedicated actions.
 const stickBase=$('#stickBase'),stick=$('#stick'),lookZone=$('#lookZone');
 let stickPointer=null,lookPointer=null,stickVector={x:0,y:0},lastLook={x:0,y:0};
