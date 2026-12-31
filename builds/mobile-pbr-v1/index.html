@@ -212,8 +212,9 @@ const audioCtx=(()=>{try{return new (window.AudioContext||window.webkitAudioCont
 function clickSound(){if(!audioCtx)return;const t=audioCtx.currentTime;const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='square';o.frequency.setValueAtTime(1150,t);o.frequency.exponentialRampToValueAtTime(260,t+.035);g.gain.setValueAtTime(.045,t);g.gain.exponentialRampToValueAtTime(.001,t+.055);o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+.06)}
 function showHint(s){$('#hint').textContent=s;$('#hint').style.opacity=1;clearTimeout(showHint.t);showHint.t=setTimeout(()=>$('#hint').style.opacity=0,1400)}
 function start(){if(started)return;started=true;const intro=document.getElementById('intro');if(intro){intro.style.opacity='0';setTimeout(()=>{intro.style.display='none'},550)}const hud=document.getElementById('hud');if(hud)hud.style.opacity='1';if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});try{setLight(true)}catch(e){console.warn('Light initialisation:',e)}try{const lock=screen.orientation&&screen.orientation.lock;if(lock)lock.call(screen.orientation,'landscape').catch(()=>{})}catch(e){}}
-window.__chancesEnter=function(){try{start()}catch(err){console.error('CHANCES start failed',err);const intro=document.getElementById('intro');if(intro)intro.style.display='none';const hud=document.getElementById('hud');if(hud)hud.style.opacity='1';const mobile=document.getElementById('mobile');if(mobile)mobile.style.opacity='1';}};
-const enterButton=document.getElementById('start');if(enterButton){enterButton.style.pointerEvents='auto';enterButton.style.touchAction='manipulation';enterButton.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();window.__chancesEnter()},{capture:true});enterButton.addEventListener('touchstart',e=>{e.preventDefault();window.__chancesEnter()},{passive:false,capture:true});enterButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();window.__chancesEnter()},{capture:true});}
+window.addEventListener('chances-enter',start);
+window.__chancesEnter=function(){const intro=document.getElementById('intro');if(intro){intro.style.opacity='0';intro.style.pointerEvents='none';setTimeout(()=>intro.style.display='none',450)}const hud=document.getElementById('hud');if(hud)hud.style.opacity='1';const mobile=document.getElementById('mobile');if(mobile)mobile.style.opacity='1';window.dispatchEvent(new Event('chances-enter'));};
+const enterButton=document.getElementById('start');if(enterButton){enterButton.style.pointerEvents='auto';enterButton.style.touchAction='manipulation';enterButton.addEventListener('pointerup',e=>{e.preventDefault();e.stopPropagation();window.__chancesEnter()},{capture:true});enterButton.addEventListener('touchend',e=>{e.preventDefault();window.__chancesEnter()},{passive:false,capture:true});enterButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();window.__chancesEnter()},{capture:true});}
 // Mobile-only twin-stick controls: left virtual joystick, right drag-to-look, dedicated actions.
 const stickBase=$('#stickBase'),stick=$('#stick'),lookZone=$('#lookZone');
 let stickPointer=null,lookPointer=null,stickVector={x:0,y:0},lastLook={x:0,y:0};
@@ -246,4 +247,11 @@ ambientMist.material.opacity=lightOn?.018:0;if(window.__chancesComposer)window._
 requestAnimationFrame(animate);
 function resizeGame(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));if(window.__chancesComposer)window.__chancesComposer.setSize(innerWidth,innerHeight)}
 addEventListener('resize',resizeGame);addEventListener('orientationchange',()=>setTimeout(resizeGame,220));
-</script></body></html>
+</script><script>
+(function(){
+ function enter(){var intro=document.getElementById('intro');if(intro){intro.style.opacity='0';intro.style.pointerEvents='none';setTimeout(function(){intro.style.display='none'},450)}var hud=document.getElementById('hud');if(hud)hud.style.opacity='1';var mobile=document.getElementById('mobile');if(mobile)mobile.style.opacity='1';window.dispatchEvent(new Event('chances-enter'));}
+ function bind(){var b=document.getElementById('start');if(!b)return;b.style.position='relative';b.style.zIndex='1002';b.style.pointerEvents='auto';b.style.touchAction='manipulation';['touchend','pointerup','click'].forEach(function(type){b.addEventListener(type,function(e){e.preventDefault();e.stopPropagation();enter()},true)});}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind);else bind();
+})();
+</script>
+</body></html>
