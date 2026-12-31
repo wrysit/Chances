@@ -11,6 +11,7 @@
 #intro{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;pointer-events:auto;background:radial-gradient(ellipse at 50% 45%,rgba(25,27,30,.72),rgba(3,4,6,.97));transition:opacity .5s}
 .panel{width:min(440px,calc(100vw - 42px));padding:30px 30px 26px;background:rgba(15,16,18,.88);border:1px solid rgba(255,255,255,.1);box-shadow:0 24px 90px #0009;backdrop-filter:blur(18px)}
 .brand{font-size:12px;letter-spacing:.42em;color:#a9a9a5;font-weight:600}.panel h1{font-size:34px;letter-spacing:.12em;margin:17px 0 7px;font-weight:500}.sub{font-size:12px;line-height:1.7;color:#92938f;margin:0 0 24px}.start{width:100%;border:1px solid #aaa;background:#d5d2c9;color:#111;padding:14px;font:600 11px Inter;letter-spacing:.22em;cursor:pointer}.start:hover{background:#fff}.keys{display:flex;justify-content:space-between;margin-top:18px;color:#777;font-size:10px;letter-spacing:.08em}
+#assetImport{margin:0 0 16px;padding:14px;border:1px solid #3b3546;background:#17151d;border-radius:10px;text-align:left}#assetImport label{display:block;font-size:10px;letter-spacing:.16em;color:#c5a8ff;margin-bottom:8px}#assetImport input{display:block;width:100%;max-width:100%;color:#aaa;font:11px Inter}#assetImport .import-help{font-size:10px;color:#89838f;line-height:1.5;margin-top:8px}#importStatus{font-size:10px;color:#b7a5d5;margin-top:8px;min-height:14px}
 #hud{position:fixed;inset:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .5s}
 #cross{position:absolute;left:50%;top:50%;width:4px;height:4px;border-radius:50%;background:#ffffffb0;box-shadow:0 0 5px #000}
 #hint{position:absolute;left:50%;top:calc(50% + 28px);transform:translateX(-50%);font-size:10px;letter-spacing:.13em;color:#eee;text-shadow:0 2px 5px #000;background:#0909098c;padding:7px 11px;opacity:0;transition:opacity .15s;white-space:nowrap}
@@ -41,7 +42,7 @@
 </head>
 <body>
 <div id="rotateNotice"><div class="rotate-card"><span class="rotate-icon">↻</span><strong>ROTATE YOUR PHONE</strong><p>CHANCES is designed to be played horizontally. Turn your phone sideways to enter the room.</p></div></div>
-<div id="intro"><div class="panel"><div class="brand">A PRIVATE ROOM · 01</div><h1>CHANCES</h1><p class="sub">A quiet place. A cheap computer. A long night.<br>Bedroom environment study — mobile prototype.</p><button class="start" id="start" type="button" onclick="window.__chancesEnter&&window.__chancesEnter()">ENTER ROOM</button><div class="keys"><span>LEFT STICK · MOVE</span><span>DRAG · LOOK</span><span>USE · INTERACT</span></div></div></div>
+<div id="intro"><div class="panel"><div class="brand">A PRIVATE ROOM · 01</div><h1>CHANCES</h1><p class="sub">A quiet place. A cheap computer. A long night.<br>Bedroom environment study — mobile prototype.</p><div id="assetImport"><label for="environmentFiles">IMPORT ENVIRONMENT FILES (.GLB)</label><input id="environmentFiles" type="file" accept=".glb,model/gltf-binary" multiple><div class="import-help">Choose bedroom.glb, casino.glb and cafe.glb from your extracted CHANCES asset pack. The bedroom loads as the starting environment.</div><div id="importStatus">No custom environments selected — default room will load.</div></div><button class="start" id="start" type="button" onclick="window.__chancesEnter&&window.__chancesEnter()">ENTER ROOM</button><div class="keys"><span>LEFT STICK · MOVE</span><span>DRAG · LOOK</span><span>USE · INTERACT</span></div></div></div>
 <div id="hud"><div id="cross"></div><div id="hint"></div><div id="status">BEDROOM // NIGHT</div><div id="clock">03:00 AM</div></div><div id="vignette"></div><div id="grain"></div><div id="blackout"></div>
 <div id="mobile"><div id="lookZone" aria-label="Drag to look"></div><div id="stickBase"><div id="stick"></div></div><div id="hotbar"><button class="slot active" data-slot="1">£0 CASH</button><button class="slot" data-slot="2">2</button><button class="slot" data-slot="3">3</button></div><button id="phoneToggle" aria-label="Open phone">▣ PHONE</button></div><div id="phonePanel"><div class="phone-top"><b>CHANCES MOBILE</b><button id="phoneClose">×</button></div><div class="phone-clock">03:00 <span>LTE · 92%</span></div><div class="phone-app"><b>Nightline</b><p id="phoneMessage">mila.exe: You coming out tonight?</p><div id="phoneReplies"></div></div><div class="phone-app"><b>Wallet</b><div id="phoneMoney">£248.60</div><button id="phoneDropCash">DROP £20 CASH</button></div></div><div id="travelPanel"><div class="travel-card"><div class="travel-head"><b>WHERE TO TONIGHT?</b><button id="travelClose">×</button></div><p>Choose your next destination.</p><button data-destination="casino">♠ <b>LUCKY ROOM CASINO</b><small>Tables · drinks · late crowd</small></button><button data-destination="club">♫ <b>THE UNDERGROUND CLUB</b><small>Music · dancefloor · people</small></button><button data-destination="atm">▣ <b>CASH MACHINE</b><small>Withdraw cash · manage your pocket money</small></button></div></div>
 <div id="pcOverlay"><div id="desktop"><div id="desktopIcons">
@@ -63,6 +64,7 @@
 <div class="app-card"><b>Paper order</b><p class="app-muted">Simulated orders only. Sudden volatility is intentional.</p><select id="tradeAsset" class="app-input"><option>MOONCAT</option><option>BTC</option><option>ETH</option><option>RUGPUP</option></select><input id="tradeAmount" class="app-input" type="number" min="1" value="25"><button class="app-btn" id="paperBuy">BUY</button><button class="app-btn secondary" id="paperSell">SELL</button><div id="tradeNote" class="app-muted">No live exchange or wallet connection.</div></div></section>
 <section class="app-screen" id="app-games"><div class="app-head"><div><div class="app-muted">CHANCES ARCADE</div><h2>Mini Games</h2></div></div><div class="app-card"><h3>Minefield</h3><p class="app-muted">Reveal safe tiles. Hit a mine and the round ends.</p><div id="mineGrid" class="mine-grid"></div><div class="app-row"><span id="mineStatus">Choose a tile.</span><button class="app-btn secondary" id="mineReset">NEW ROUND</button></div></div><div class="app-card"><h3>Reaction Test</h3><p class="app-muted">Wait for green, then tap as quickly as possible.</p><button class="app-btn" id="reactionPad">START REACTION TEST</button><div id="reactionResult" class="app-stat">—</div></div><div class="app-card"><h3>After Hours: Lockbox</h3><p class="app-muted">A fictional three-digit puzzle. Use the clues to crack the safe and earn a small demo reward.</p><div class="app-row"><span id="lockboxClue">The code has three different digits.</span><span class="app-muted">+£25</span></div><input id="lockboxGuess" class="app-input" inputmode="numeric" maxlength="3" placeholder="ENTER 3 DIGITS"><button class="app-btn" id="lockboxTry">TRY CODE</button><div id="lockboxResult" class="app-muted">The safe is waiting.</div><button class="app-btn secondary" id="lockboxNew">RESET PUZZLE</button></div></section><section class="app-screen" id="app-nightline"><div class="app-head"><div><div class="app-muted">PRIVATE CHANNEL · SIMULATED USERS</div><h2>Nightline</h2></div><span class="app-muted">9 ONLINE</span></div><div class="app-card"><div class="app-muted">THE LATE SHIFT GROUP</div><div class="message-feed" id="messageFeed" aria-live="polite"></div><button class="app-btn" id="messageRefresh">LOAD NEW MESSAGES</button><span class="app-muted" id="messageTime">Fictional, randomly generated chat.</span></div><div class="app-card"><b>Contacts</b><div class="app-row"><span>static_ghost</span><span class="app-green">online</span></div><div class="app-row"><span>mila.exe</span><span class="app-green">online</span></div><div class="app-row"><span>northside</span><span class="app-muted">away</span></div></div></section><section class="app-screen" id="app-access"><div class="app-head"><div><div class="app-muted">NIGHTLINE TOOLKIT · STORY MODE</div><h2>Access Lab</h2></div><span class="app-muted">BUILD 0.1</span></div><div class="access-lock"><span class="lock-icon">⌁</span><div><b>OPERATION: EMPTY POCKETS</b><div class="app-muted">Fictional account-infiltration storyline · locked</div></div></div><div class="app-card"><b>Coming soon</b><p class="app-muted">A fictional mission board connected to Nightline contacts. Build your crew, uncover clues and complete made-up heist scenarios inside CHANCES. No real accounts, services or money can be accessed.</p><div class="app-row"><span>Contact network</span><span class="app-muted">LOCKED</span></div><div class="app-row"><span>Mission planning</span><span class="app-muted">LOCKED</span></div><div class="app-row"><span>Demo payout system</span><span class="app-muted">LOCKED</span></div><button class="app-btn secondary" id="accessBrief">VIEW OPERATION BRIEF</button><div class="app-muted" id="accessNote">No active operation.</div></div></section><section class="app-screen" id="app-files"><h2>File Explorer</h2><div class="app-card">Documents · Downloads · Trading notes.txt</div></section><section class="app-screen" id="app-recycle"><h2>Recycle Bin</h2><p class="app-muted">The bin is empty.</p></section><section class="app-screen" id="app-arcade"><div class="app-head"><div><div class="app-muted">CHANCES ARCADE · ORIGINAL MINI GAME</div><h2>Neon Run</h2></div><span class="app-muted">3D ENDLESS DRIVE</span></div><div class="app-card"><div class="arcade-stage" id="arcadeStage"><canvas id="arcadeCanvas"></canvas><div class="arcade-hud"><span id="arcadeScore">DISTANCE 0000</span><span id="arcadeBest">BEST 0000</span></div><div class="arcade-start" id="arcadeStart"><b>NEON RUN</b><span>Tap start, steer left and right to dodge the barriers.</span><button class="app-btn">START GAME</button></div><div class="arcade-over" id="arcadeOver"><b>CRASHED</b><span id="arcadeFinal">DISTANCE 0000</span><button class="app-btn" id="arcadeRetry">TRY AGAIN</button></div></div><div class="arcade-controls"><button id="arcadeLeft">◀</button><button id="arcadeRight">▶</button></div><p class="app-muted">Original Three.js mini-game. Touch the arrows to steer. Dodge the neon blocks and survive as long as possible.</p></div></section></div></div><div id="taskbar"><button>⊞</button><button data-app="wallet">▣</button><button data-app="markets">▥</button><div id="taskClock">03:00 AM · 31/12/2026</div></div></div></div><script type="module">
 import * as THREE from 'https://esm.sh/three@0.170.0';
+import { GLTFLoader } from 'https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
 const $=s=>document.querySelector(s);
 const mobileQuery=matchMedia('(max-width: 700px)');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x090a0d);scene.fog=new THREE.FogExp2(0x090a0d,.035);
@@ -305,6 +307,68 @@ const beamPulse=.82+Math.sin(now*.00045)*.10;
 // Volumetric shafts removed; the lamp's point light and soft smoke provide atmosphere.
 ambientMist.material.opacity=lightOn ? .018:0;if(window.__chancesComposer)window.__chancesComposer.render();else renderer.render(scene,camera);requestAnimationFrame(animate)}
 requestAnimationFrame(animate);
+
+// CHANCES environment file importer: local GLB files are parsed in-browser and never uploaded.
+const environmentPicker=document.getElementById('environmentFiles');
+const importStatus=document.getElementById('importStatus');
+const glbLoader=new GLTFLoader();
+const importedEnvironments={};
+let activeImportedEnvironment=null;
+function fitImportedModel(root){
+  root.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().setFromObject(root);
+  const size=bounds.getSize(new THREE.Vector3());
+  const center=bounds.getCenter(new THREE.Vector3());
+  const maxSpan=Math.max(size.x,size.z,0.001);
+  const scale=Math.min(1,8.5/maxSpan);
+  root.scale.setScalar(scale);
+  root.position.x=-center.x*scale;
+  root.position.z=-center.z*scale;
+  root.position.y=-bounds.min.y*scale;
+  root.updateMatrixWorld(true);
+}
+function loadLocalGLB(file){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onerror=()=>reject(new Error('Could not read '+file.name));
+    reader.onload=()=>{
+      try{
+        glbLoader.parse(reader.result,'',gltf=>{
+          const root=gltf.scene;
+          root.name='CHANCES_'+file.name.replace(/[^a-z0-9]/gi,'_');
+          fitImportedModel(root);
+          resolve(root);
+        },reject);
+      }catch(error){reject(error)}
+    };
+    reader.readAsArrayBuffer(file);
+  });
+}
+if(environmentPicker){
+  environmentPicker.addEventListener('change',async()=>{
+    const files=[...environmentPicker.files].filter(f=>f.name.toLowerCase().endsWith('.glb'));
+    if(!files.length){importStatus.textContent='Choose one or more .glb files.';return}
+    importStatus.textContent='Loading '+files.length+' environment file(s)…';
+    let loaded=0,failed=0;
+    for(const file of files){
+      try{
+        const root=await loadLocalGLB(file);
+        const name=file.name.toLowerCase();
+        const role=name.includes('casino')?'casino':name.includes('cafe')?'cafe':'bedroom';
+        if(importedEnvironments[role])scene.remove(importedEnvironments[role]);
+        importedEnvironments[role]=root;
+        root.visible=role==='bedroom';
+        scene.add(root);
+        if(role==='bedroom'){
+          if(activeImportedEnvironment)scene.remove(activeImportedEnvironment);
+          activeImportedEnvironment=root;
+        }
+        loaded++;
+      }catch(error){failed++;console.warn('CHANCES GLB import failed:',file.name,error)}
+    }
+    importStatus.textContent=loaded+' loaded'+(failed?' · '+failed+' failed':'')+'. Bedroom is the active imported environment; casino and cafe are staged for later destinations.';
+  });
+}
 function resizeGame(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));if(window.__chancesComposer)window.__chancesComposer.setSize(innerWidth,innerHeight)}
 addEventListener('resize',resizeGame);addEventListener('orientationchange',()=>setTimeout(resizeGame,220));
 
