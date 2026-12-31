@@ -17,7 +17,7 @@
 #status{position:absolute;left:25px;bottom:23px;font-size:9px;letter-spacing:.18em;color:#aaa;text-shadow:0 1px 4px #000}
 #clock{position:absolute;right:25px;top:22px;font-size:10px;letter-spacing:.18em;color:#9b9b96;text-shadow:0 1px 4px #000}
 #blackout{position:fixed;inset:0;background:#000;z-index:1;opacity:0;pointer-events:none;transition:opacity .6s}
-#mobile{display:none;position:fixed;inset:0;z-index:6;pointer-events:none;touch-action:none}
+#mobile{display:block;position:fixed;inset:0;z-index:6;pointer-events:none;touch-action:none}
 #stickBase{position:absolute;left:max(22px,env(safe-area-inset-left));bottom:max(28px,env(safe-area-inset-bottom));width:132px;height:132px;border:1px solid #ffffff35;border-radius:50%;background:rgba(18,19,20,.28);backdrop-filter:blur(5px);pointer-events:auto;touch-action:none}
 #stick{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border:1px solid #ffffff65;border-radius:50%;background:rgba(210,207,197,.22);box-shadow:0 4px 18px #0007;transform:translate(0,0)}
 #lookZone{position:absolute;right:0;top:0;width:58%;height:100%;pointer-events:auto;touch-action:none}
@@ -25,12 +25,20 @@
 .mbtn{width:58px;height:58px;border:1px solid #ffffff45;border-radius:50%;background:rgba(17,18,19,.48);color:#eee;font-size:11px;letter-spacing:.08em;backdrop-filter:blur(7px);touch-action:none;user-select:none;-webkit-user-select:none}
 .mbtn:active{background:rgba(220,215,200,.32)}
 #interactBtn{width:68px;height:68px;border-color:#d7d2c1aa;background:rgba(185,177,157,.25)}
-@media(max-width:700px){#mobile{display:block}#status{bottom:max(12px,env(safe-area-inset-bottom));left:14px;font-size:8px}#clock{right:14px;top:max(12px,env(safe-area-inset-top));font-size:9px}.panel{padding:26px 22px}.panel h1{font-size:30px}.keys{font-size:8px;gap:8px}.keys span{white-space:nowrap}}
+@media(max-width:700px){#status{bottom:max(12px,env(safe-area-inset-bottom));left:14px;font-size:8px}#clock{right:14px;top:max(12px,env(safe-area-inset-top));font-size:9px}.panel{padding:26px 22px}.panel h1{font-size:30px}.keys{display:none}}
 @media(hover:none) and (pointer:coarse){canvas{touch-action:none}}
+#rotateNotice{display:none;position:fixed;inset:0;z-index:20;background:#090a0d;color:#e8e5dc;align-items:center;justify-content:center;text-align:center;padding:28px}
+#rotateNotice .rotate-card{max-width:320px}
+#rotateNotice .rotate-icon{font-size:42px;line-height:1;margin-bottom:20px;display:block}
+#rotateNotice strong{display:block;font-size:13px;letter-spacing:.24em;font-weight:600;margin-bottom:10px}
+#rotateNotice p{font-size:11px;line-height:1.7;color:#999990;margin:0}
+@media (orientation:portrait){#rotateNotice{display:flex}#intro,#hud,#mobile,#vignette,#grain,#blackout{visibility:hidden}}
+@media (orientation:landscape){#rotateNotice{display:none}}
 </style>
 </head>
 <body>
-<div id="intro"><div class="panel"><div class="brand">A PRIVATE ROOM · 01</div><h1>CHANCES</h1><p class="sub">A quiet place. A cheap computer. A long night.<br>Bedroom environment study — prototype 001.</p><button class="start" id="start">ENTER ROOM</button><div class="keys"><span>W A S D · MOVE</span><span>MOUSE · LOOK</span><span>E · INTERACT</span></div></div></div>
+<div id="rotateNotice"><div class="rotate-card"><span class="rotate-icon">↻</span><strong>ROTATE YOUR PHONE</strong><p>CHANCES is designed to be played horizontally. Turn your phone sideways to enter the room.</p></div></div>
+<div id="intro"><div class="panel"><div class="brand">A PRIVATE ROOM · 01</div><h1>CHANCES</h1><p class="sub">A quiet place. A cheap computer. A long night.<br>Bedroom environment study — mobile prototype.</p><button class="start" id="start">ENTER ROOM</button><div class="keys"><span>LEFT STICK · MOVE</span><span>DRAG · LOOK</span><span>USE · INTERACT</span></div></div></div>
 <div id="hud"><div id="cross"></div><div id="hint"></div><div id="status">BEDROOM // NIGHT</div><div id="clock">02:17 AM</div></div><div id="vignette"></div><div id="grain"></div><div id="blackout"></div>
 <div id="mobile"><div id="lookZone" aria-label="Drag to look"></div><div id="stickBase"><div id="stick"></div></div><div id="mobileActions"><button class="mbtn" id="sprintBtn">RUN</button><button class="mbtn" id="interactBtn">USE</button></div></div>
 <script type="module">
@@ -39,7 +47,7 @@ const $=s=>document.querySelector(s);
 const mobileQuery=matchMedia('(max-width: 700px)');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x090a0d);scene.fog=new THREE.FogExp2(0x090a0d,.035);
 const camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.045,70);camera.rotation.order='YXZ';camera.position.set(0,1.62,1.35);
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,mobileQuery.matches?1.35:1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;document.body.appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;document.body.appendChild(renderer.domElement);
 const mats={};
 function mat(name,color,rough=.8,metal=0){return mats[name] ||= new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal})}
 function box(name,x,y,z,w,h,d,material,opts={}){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.name=name;m.position.set(x,y,z);m.castShadow=opts.cast!==false;m.receiveShadow=true;scene.add(m);return m}
@@ -121,14 +129,9 @@ const ray=new THREE.Raycaster();const interactables=[{obj:switchLever,label:'LIG
 const audioCtx=(()=>{try{return new (window.AudioContext||window.webkitAudioContext)()}catch(e){return null}})();
 function clickSound(){if(!audioCtx)return;const t=audioCtx.currentTime;const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='square';o.frequency.setValueAtTime(1150,t);o.frequency.exponentialRampToValueAtTime(260,t+.035);g.gain.setValueAtTime(.045,t);g.gain.exponentialRampToValueAtTime(.001,t+.055);o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+.06)}
 function showHint(s){$('#hint').textContent=s;$('#hint').style.opacity=1;clearTimeout(showHint.t);showHint.t=setTimeout(()=>$('#hint').style.opacity=0,1400)}
-function start(){if(started)return;started=true;$('#intro').style.opacity=0;setTimeout(()=>$('#intro').style.display='none',550);$('#hud').style.opacity=1;renderer.domElement.requestPointerLock?.();audioCtx?.resume();setLight(true)}
+function start(){if(started)return;if(matchMedia('(orientation:portrait)').matches){showHint('ROTATE YOUR PHONE TO LANDSCAPE');return}started=true;$('#intro').style.opacity=0;setTimeout(()=>$('#intro').style.display='none',550);$('#hud').style.opacity=1;audioCtx?.resume();setLight(true);try{screen.orientation?.lock?.('landscape').catch(()=>{})}catch(e){}}
 $('#start').addEventListener('click',start);
-document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
-document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0022;pitch-=e.movementY*.0018;pitch=Math.max(-1.35,Math.min(1.35,pitch))});
-document.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e'&&near){near.action()}if(e.key==='Escape'&&started)$('#hint').style.opacity=0});
-document.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-renderer.domElement.addEventListener('click',()=>{if(started&&!locked)renderer.domElement.requestPointerLock?.()});
-// Mobile twin-stick controls: left virtual joystick, right drag-to-look, dedicated actions.
+// Mobile-only twin-stick controls: left virtual joystick, right drag-to-look, dedicated actions.
 const stickBase=$('#stickBase'),stick=$('#stick'),lookZone=$('#lookZone');
 let stickPointer=null,lookPointer=null,stickVector={x:0,y:0},lastLook={x:0,y:0};
 function resetStick(){stickPointer=null;stickVector={x:0,y:0};keys.w=keys.a=keys.s=keys.d=false;stick.style.transform='translate(0px,0px)';}
@@ -145,8 +148,9 @@ $('#interactBtn').addEventListener('pointerdown',e=>{e.preventDefault();if(near)
 document.querySelectorAll('.mbtn[data-k]').forEach(b=>{const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
 
 let last=performance.now();function animate(now){const dt=Math.min((now-last)/1000,.04);last=now;camera.rotation.set(pitch,yaw,0,'YXZ');const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));let move=new THREE.Vector3();if(keys.w)move.add(forward);if(keys.s)move.sub(forward);if(keys.d)move.add(right);if(keys.a)move.sub(right);const moving=move.lengthSq()>0;if(moving){move.normalize();const speed=keys.shift?3.6:2.25;velocity.lerp(move.multiplyScalar(speed),1-Math.exp(-dt*12));bob+=dt*(keys.shift?12:8);stepClock+=dt;if(stepClock>(keys.shift?.34:.48)){stepClock=0}}else velocity.lerp(new THREE.Vector3(),1-Math.exp(-dt*9));const next=camera.position.clone().addScaledVector(velocity,dt);next.x=THREE.MathUtils.clamp(next.x,-2.22,2.22);next.z=THREE.MathUtils.clamp(next.z,-2.18,2.2);if(next.x>2.25&&next.z<1.2&&next.z>-.1)next.x=2.25;camera.position.x=next.x;camera.position.z=next.z;camera.position.y=1.62+(moving?Math.sin(bob)*.018:0);
-ray.setFromCamera(new THREE.Vector2(0,0),camera);const hits=ray.intersectObjects(interactables.map(x=>x.obj),false);near=null;if(hits.length&&hits[0].distance<2.2){near=interactables.find(x=>x.obj===hits[0].object)||null}if(near){$('#hint').textContent='[ E ]  '+near.label;$('#hint').style.opacity=1}else $('#hint').style.opacity=0;
+ray.setFromCamera(new THREE.Vector2(0,0),camera);const hits=ray.intersectObjects(interactables.map(x=>x.obj),false);near=null;if(hits.length&&hits[0].distance<2.2){near=interactables.find(x=>x.obj===hits[0].object)||null}if(near){$('#hint').textContent='[ USE ]  '+near.label;$('#hint').style.opacity=1}else $('#hint').style.opacity=0;
 dust.rotation.y+=dt*.006;renderer.render(scene,camera);requestAnimationFrame(animate)}
 requestAnimationFrame(animate);
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,mobileQuery.matches?1.35:1.7))});addEventListener('orientationchange',()=>setTimeout(()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)},180));
+function resizeGame(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5))}
+addEventListener('resize',resizeGame);addEventListener('orientationchange',()=>setTimeout(resizeGame,220));
 </script></body></html>
