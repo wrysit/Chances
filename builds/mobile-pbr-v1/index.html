@@ -46,7 +46,7 @@ import * as THREE from 'https://esm.sh/three@0.170.0';
 const $=s=>document.querySelector(s);
 const mobileQuery=matchMedia('(max-width: 700px)');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x090a0d);scene.fog=new THREE.FogExp2(0x090a0d,.035);
-const camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.045,70);camera.rotation.order='YXZ';camera.position.set(0,1.62,1.35);
+const camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.045,70);camera.rotation.order='YXZ';camera.position.set(0,1.62,.95);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;document.body.appendChild(renderer.domElement);
 const mats={};
 function mat(name,color,rough=.8,metal=0){return mats[name] ||= new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal})}
@@ -59,14 +59,25 @@ const plaster=textured('#77736b',34,3,2), ceiling=textured('#5b5953',28,3,2), ca
 // Poly Haven CC0 PBR plaster maps. Load at 1K-equivalent browser-friendly 2K source;
 // texture dimensions are capped for mobile by renderer pixel ratio and adaptive quality.
 const pbrLoader=new THREE.TextureLoader();
-const pbrRoot='https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/plastered_wall_04_';
-function loadPBR(suffix, colorSpace){return new Promise(resolve=>pbrLoader.load(pbrRoot+suffix+'_2k.jpg',t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=colorSpace||THREE.NoColorSpace;t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());resolve(t)},undefined,()=>resolve(null)))}
-Promise.all([loadPBR('diff',THREE.SRGBColorSpace),loadPBR('nor_gl'),loadPBR('rough')]).then(([color,normal,rough])=>{
-  if(color){color.repeat.set(3.2,2.2);plaster.map=color;plaster.color.set(0xffffff)}
-  if(normal){normal.repeat.set(3.2,2.2);plaster.normalMap=normal;plaster.normalScale.set(.32,.32)}
-  if(rough){rough.repeat.set(3.2,2.2);plaster.roughnessMap=rough}
-  plaster.roughness=.96;plaster.needsUpdate=true;
-});
+function loadPBRSet(asset, material, repeatX, repeatY, tint=0xffffff, normalStrength=.32){
+  const root='https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/'+asset+'_';
+  const load=suffix=>new Promise(resolve=>pbrLoader.load(root+suffix+'_2k.jpg',t=>{
+    t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeatX,repeatY);
+    t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());resolve(t);
+  },undefined,()=>resolve(null)));
+  Promise.all([load('diff'),load('nor_gl'),load('rough')]).then(([color,normal,rough])=>{
+    if(color){color.colorSpace=THREE.SRGBColorSpace;material.map=color;material.color.set(tint)}
+    if(normal){material.normalMap=normal;material.normalScale.set(normalStrength,normalStrength)}
+    if(rough)material.roughnessMap=rough;
+    material.needsUpdate=true;
+  });
+}
+// CC0 Poly Haven PBR sets: worn plaster, aged carpet and modest wood flooring.
+loadPBRSet('plastered_wall_04',plaster,3.2,2.2,0xffffff,.28);
+loadPBRSet('dirty_carpet',carpet,7,6,0x8a887d,.2);
+loadPBRSet('wood_floor',wood,2.2,1.2,0xaaa19a,.2);
+loadPBRSet('wood_floor',cheapWood,2.5,1.5,0x77716a,.16);
+
 
 const room={w:5.7,d:5.2,h:2.85};
 box('carpet-floor',0,-.12,0,room.w,.24,room.d,carpet);
@@ -87,24 +98,24 @@ const pillow=box('pillow',-1.35,.66,-2.28,.72,.18,.48,mat('pillow',0x77746e,.96)
 const blanket=box('crumpled-blanket',-1.2,.78,-.95,1.12,.1,.62,mat('blanket',0x242a2d,.98));blanket.rotation.z=.035;
 for(let i=0;i<5;i++){const fold=box('fabric-fold',-1.85+i*.28,.77,-1.15+Math.sin(i)*.12,.035,.035,.88,mat('fold',0x44484a,1),{cast:false});fold.rotation.z=(i-2)*.03}
 // desk at back wall
-box('desk-top',.95,.79,-2.03,2.35,.09,.83,wood);
-box('desk-front-apron',.95,.66,-1.67,2.2,.17,.08,cheapWood);
-for(const x of [-.05,1.95]){box('desk-leg',x,.36,-2.03,.075,.72,.72,metal);box('foot',x,.035,-2.03,.24,.05,.78,black)}
-box('drawer',.1,.52,-2.02,.45,.25,.7,cheapWood);box('drawer-front',.1,.52,-1.65,.4,.2,.025,wood);sphere('drawer-knob',.1,.52,-1.61,.025,metal);
+box('desk-top',.72,.79,-2.00,2.25,.09,.88,wood);
+box('desk-front-apron',.72,.66,-1.55,2.1,.17,.08,cheapWood);
+for(const x of [-.18,1.62]){box('desk-leg',x,.36,-2.00,.075,.72,.76,cheapWood);box('foot',x,.035,-2.00,.24,.05,.78,black)}
+box('drawer',-.12,.52,-1.99,.48,.25,.62,cheapWood);box('drawer-front',-.12,.52,-1.66,.43,.2,.025,wood);sphere('drawer-knob',-.12,.52,-1.63,.025,metal);
 // monitor, stand, PC tower
-box('monitor-body',.94,1.42,-2.27,1.12,.69,.11,black);box('monitor-bezel',.94,1.42,-2.205,1.06,.63,.018,plastic);box('monitor-glass',.94,1.43,-2.192,1,.57,.008,glass);
-box('monitor-neck',.94,1.04,-2.26,.09,.22,.1,metal);box('monitor-foot',.94,.87,-2.25,.42,.035,.27,metal);
-const screenGlow=new THREE.MeshBasicMaterial({color:0x17222a});box('screen-reflection',.94,1.43,-2.183,.96,.54,.003,screenGlow,{cast:false});
-box('tower',2.0,1.14,-2.02,.39,.67,.65,plastic);box('tower-front',2.0,1.14,-1.685,.34,.6,.018,black);box('tower-glass',2.0,1.17,-1.67,.25,.4,.01,mat('tower-glass',0x10171a,.25,.25));for(let i=0;i<3;i++)sphere('pc-led',1.91+i*.07,.91,-1.65,.012,mat('led'+i,0x477b82,.3));
-box('keyboard',.92,.86,-1.55,.72,.035,.24,black);for(let i=0;i<12;i++)for(let j=0;j<3;j++)box('key',.62+i*.052,.882,-1.64+j*.065,.037,.009,.042,mat('keymat',0x3d3d3b,.8),{cast:false});
-box('mouse',1.48,.87,-1.57,.13,.045,.19,black);box('mousepad',1.48,.85,-1.57,.38,.018,.31,fabric);
+box('monitor-body',.68,1.38,-2.29,1.02,.62,.10,black);box('monitor-bezel',.68,1.38,-2.23,.97,.57,.018,plastic);box('monitor-glass',.68,1.39,-2.217,.91,.51,.008,glass);
+box('monitor-neck',.68,1.03,-2.27,.08,.19,.09,metal);box('monitor-foot',.68,.87,-2.26,.38,.03,.24,metal);
+const screenGlow=new THREE.MeshBasicMaterial({color:0x17222a});box('screen-reflection',.68,1.39,-2.208,.87,.48,.003,screenGlow,{cast:false});
+box('tower',1.55,1.08,-2.02,.31,.53,.48,plastic);box('tower-front',1.55,1.08,-1.77,.27,.47,.018,black);box('tower-glass',1.55,1.10,-1.756,.20,.34,.01,mat('tower-glass',0x10171a,.25,.25));for(let i=0;i<3;i++)sphere('pc-led',1.48+i*.055,.87,-1.74,.01,mat('led'+i,0x477b82,.3));
+box('keyboard',.68,.86,-1.88,.66,.035,.22,black);for(let i=0;i<12;i++)for(let j=0;j<3;j++)box('key',.39+i*.052,.882,-1.96+j*.065,.037,.009,.042,mat('keymat',0x3d3d3b,.8),{cast:false});
+box('mouse',1.18,.87,-1.83,.12,.04,.17,black);box('mousepad',1.18,.85,-1.83,.34,.018,.28,fabric);
 // chair, worn fabric and steel legs
-cyl('chair-post',.95,.43,-.78,.055,.055,.55,metal);box('chair-seat',.95,.68,-.78,.58,.13,.55,mat('chair-seat',0x242322,.98));box('chair-back',.95,1.12,-1.02,.57,.88,.13,mat('chair-back',0x202020,.98));for(const x of [.72,1.18]){box('chair-arm',x,.93,-.82,.07,.06,.42,plastic);cyl('chair-leg',x,.12,-.78,.025,.025,.25,metal)}for(let i=0;i<5;i++){const a=i*Math.PI*2/5;cyl('chair-wheel',.95+Math.cos(a)*.25,.055,-.78+Math.sin(a)*.23,.045,.045,.06,black)}
+cyl('chair-post',.68,.43,-.98,.045,.045,.48,metal);box('chair-seat',.68,.65,-.98,.48,.11,.46,mat('chair-seat',0x242322,.98));box('chair-back',.68,1.03,-1.18,.47,.72,.11,mat('chair-back',0x202020,.98));for(const x of [.49,.87]){box('chair-arm',x,.86,-1.00,.055,.05,.34,plastic);cyl('chair-leg',x,.12,-.98,.022,.022,.22,metal)}for(let i=0;i<5;i++){const a=i*Math.PI*2/5;cyl('chair-wheel',.68+Math.cos(a)*.21,.055,-.98+Math.sin(a)*.2,.035,.035,.05,black)}
 // desk clutter: cans, cables, notes, cup, old phone
-cyl('drink-can',.12,.98,-1.94,.055,.055,.22,mat('can',0x4a4a46,.28,.7));cyl('can-rim',.12,1.095,-1.94,.05,.05,.012,metal);
-cyl('mug',1.7,.94,-1.94,.07,.065,.13,mat('mug',0x34312d,.25));const handle=new THREE.Mesh(new THREE.TorusGeometry(.045,.012,8,18),mat('handle',0x34312d));handle.position.set(1.77,.95,-1.94);scene.add(handle);
-box('notebook',-.02,.86,-1.95,.28,.025,.2,paper).rotation.y=-.12;box('phone',.25,.87,-1.83,.09,.018,.17,black);
-for(let i=0;i<3;i++){const cable=new THREE.Mesh(new THREE.TorusGeometry(.12+i*.025,.008,5,28,Math.PI*1.6),black);cable.rotation.x=Math.PI/2;cable.position.set(1.55,.87,-2.03+i*.04);scene.add(cable)}
+cyl('drink-can',-.10,.98,-1.86,.045,.045,.18,mat('can',0x4a4a46,.28,.7));cyl('can-rim',-.10,1.075,-1.86,.041,.041,.01,metal);
+cyl('mug',1.30,.93,-1.94,.06,.055,.12,mat('mug',0x34312d,.25));const handle=new THREE.Mesh(new THREE.TorusGeometry(.038,.01,8,18),mat('handle',0x34312d));handle.position.set(1.36,.94,-1.94);scene.add(handle);
+box('notebook',-.02,.86,-2.10,.25,.025,.18,paper).rotation.y=-.12;box('phone',.24,.87,-1.98,.085,.018,.15,black);
+for(let i=0;i<3;i++){const cable=new THREE.Mesh(new THREE.TorusGeometry(.09+i*.018,.006,5,28,Math.PI*1.6),black);cable.rotation.x=Math.PI/2;cable.position.set(1.42,.87,-2.05+i*.035);scene.add(cable)}
 // window on left wall, grim glass, frame, rainy streaks
 box('window-frame',-2.425,1.72,-.75,.035,1.22,1.52,trim);box('window-glass',-2.398,1.72,-.75,.018,1.1,1.4,mat('window-glass',0x18232a,.22,.2));box('window-mid-v',-2.38,1.72,-.75,.045,1.14,.035,trim);box('window-mid-h',-2.38,1.72,-.75,.045,.035,1.43,trim);
 for(let i=0;i<18;i++){const drop=box('rain-streak',-2.373,1.25+Math.random()*.9,-1.38+Math.random()*1.25,.004,.08+Math.random()*.22,.003,mat('rain',0x6c7d83,.15,.15),{cast:false});drop.rotation.x=(Math.random()-.5)*.08}
@@ -125,6 +136,16 @@ const dustGeo=new THREE.BufferGeometry(),dustCount=380,dustPos=new Float32Array(
 scene.add(new THREE.HemisphereLight(0x8b929b,0x1a1714,.16));
 let lightOn=true;function setLight(v){lightOn=v;ceilingLight.intensity=v?24:0;bulb.material.emissiveIntensity=v?1.4:0;switchLever.rotation.z=v?.25:-.25;$('#blackout').style.opacity=v?0:.18;$('#status').textContent=v?'BEDROOM // NIGHT':'BEDROOM // LIGHTS OFF';}
 let started=false,locked=false,keys={},yaw=0,pitch=0,velocity=new THREE.Vector3(),bob=0,stepClock=0,near=null;
+const solidZones=[
+  {minX:-2.42,maxX:-.28,minZ:-2.72,maxZ:-.25}, // low bed and bedding
+  {minX:-.52,maxX:1.92,minZ:-2.52,maxZ:-1.48}, // desk and PC
+  {minX:.38,maxX:1.02,minZ:-1.42,maxZ:-.68} // chair
+];
+function blocked(x,z){
+  const r=.23;
+  if(x < -2.30+r || x > 2.30-r || z < -2.36+r || z > 2.36-r) return true;
+  return solidZones.some(a=>x+r>a.minX&&x-r<a.maxX&&z+r>a.minZ&&z-r<a.maxZ);
+}
 const ray=new THREE.Raycaster();const interactables=[{obj:switchLever,label:'LIGHT SWITCH',action:()=>{setLight(!lightOn);clickSound() }},{obj:box('door-interact-proxy',2.45,1.12,.55,.2,2.2,1.05,new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}),{cast:false}),label:'DOOR',action:()=>showHint('THE DOOR STAYS CLOSED FOR NOW')}];
 const audioCtx=(()=>{try{return new (window.AudioContext||window.webkitAudioContext)()}catch(e){return null}})();
 function clickSound(){if(!audioCtx)return;const t=audioCtx.currentTime;const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='square';o.frequency.setValueAtTime(1150,t);o.frequency.exponentialRampToValueAtTime(260,t+.035);g.gain.setValueAtTime(.045,t);g.gain.exponentialRampToValueAtTime(.001,t+.055);o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+.06)}
@@ -147,7 +168,11 @@ $('#sprintBtn').addEventListener('pointerdown',e=>{e.preventDefault();keys.shift
 $('#interactBtn').addEventListener('pointerdown',e=>{e.preventDefault();if(near)near.action();else showHint('NOTHING TO USE HERE')});
 document.querySelectorAll('.mbtn[data-k]').forEach(b=>{const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
 
-let last=performance.now();function animate(now){const dt=Math.min((now-last)/1000,.04);last=now;camera.rotation.set(pitch,yaw,0,'YXZ');const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));let move=new THREE.Vector3();if(keys.w)move.add(forward);if(keys.s)move.sub(forward);if(keys.d)move.add(right);if(keys.a)move.sub(right);const moving=move.lengthSq()>0;if(moving){move.normalize();const speed=keys.shift?3.6:2.25;velocity.lerp(move.multiplyScalar(speed),1-Math.exp(-dt*12));bob+=dt*(keys.shift?12:8);stepClock+=dt;if(stepClock>(keys.shift?.34:.48)){stepClock=0}}else velocity.lerp(new THREE.Vector3(),1-Math.exp(-dt*9));const next=camera.position.clone().addScaledVector(velocity,dt);next.x=THREE.MathUtils.clamp(next.x,-2.22,2.22);next.z=THREE.MathUtils.clamp(next.z,-2.18,2.2);if(next.x>2.25&&next.z<1.2&&next.z>-.1)next.x=2.25;camera.position.x=next.x;camera.position.z=next.z;camera.position.y=1.62+(moving?Math.sin(bob)*.018:0);
+let last=performance.now();function animate(now){const dt=Math.min((now-last)/1000,.04);last=now;camera.rotation.set(pitch,yaw,0,'YXZ');const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));let move=new THREE.Vector3();if(keys.w)move.add(forward);if(keys.s)move.sub(forward);if(keys.d)move.add(right);if(keys.a)move.sub(right);const moving=move.lengthSq()>0;if(moving){move.normalize();const speed=keys.shift?3.6:2.25;velocity.lerp(move.multiplyScalar(speed),1-Math.exp(-dt*12));bob+=dt*(keys.shift?12:8);stepClock+=dt;if(stepClock>(keys.shift?.34:.48)){stepClock=0}}else velocity.lerp(new THREE.Vector3(),1-Math.exp(-dt*9));const next=camera.position.clone().addScaledVector(velocity,dt);
+const tryX=camera.position.x+velocity.x*dt,tryZ=camera.position.z+velocity.z*dt;
+if(!blocked(tryX,camera.position.z))next.x=tryX;else velocity.x=0;
+if(!blocked(next.x,tryZ))next.z=tryZ;else velocity.z=0;
+camera.position.x=next.x;camera.position.z=next.z;camera.position.y=1.62+(moving?Math.sin(bob)*.018:0);
 ray.setFromCamera(new THREE.Vector2(0,0),camera);const hits=ray.intersectObjects(interactables.map(x=>x.obj),false);near=null;if(hits.length&&hits[0].distance<2.2){near=interactables.find(x=>x.obj===hits[0].object)||null}if(near){$('#hint').textContent='[ USE ]  '+near.label;$('#hint').style.opacity=1}else $('#hint').style.opacity=0;
 dust.rotation.y+=dt*.006;renderer.render(scene,camera);requestAnimationFrame(animate)}
 requestAnimationFrame(animate);
