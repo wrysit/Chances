@@ -298,8 +298,17 @@ document.querySelectorAll('.mbtn[data-k]').forEach(b=>{const k=b.dataset.k;b.add
 
 let last=performance.now();function animate(now){for(const n of crowd){n.phase+=n.speed*.012;n.g.position.x=n.cx+Math.sin(n.phase)*1.25;n.g.position.z=Math.cos(n.phase*.73)*1.15;n.g.rotation.y=Math.cos(n.phase)*.7;}const dt=Math.min((now-last)/1000,.04);last=now;if(seatTransition){const t=Math.min(1,(now-seatTransition.start)/(seatTransition.duration*1000)),e=easeInOut(t);camera.position.lerpVectors(seatTransition.from,seatTransition.to,e);yaw=seatTransition.fromYaw+(seatTransition.toYaw-seatTransition.fromYaw)*e;pitch=seatTransition.fromPitch+(seatTransition.toPitch-seatTransition.fromPitch)*e;if(t>=1){const done=seatTransition.done;seatTransition=null;done?.()}}camera.rotation.set(pitch,yaw,0,'YXZ');if(pcMode){renderer.render(scene,camera);requestAnimationFrame(animate);return}const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));let move=new THREE.Vector3();if(keys.w)move.add(forward);if(keys.s)move.sub(forward);if(keys.d)move.add(right);if(keys.a)move.sub(right);const moving=move.lengthSq()>0;if(moving){move.normalize();const speed=2.25;velocity.lerp(move.multiplyScalar(speed),1-Math.exp(-dt*12));bob+=dt*(keys.shift?12:8);stepClock+=dt;if(stepClock>(keys.shift ? .34:.48)){stepClock=0}}else velocity.lerp(new THREE.Vector3(),1-Math.exp(-dt*9));const next=camera.position.clone().addScaledVector(velocity,dt);
 const tryX=camera.position.x+velocity.x*dt,tryZ=camera.position.z+velocity.z*dt;
-if(!blocked(tryX,camera.position.z))next.x=tryX;else velocity.x=0;
-if(!blocked(next.x,tryZ))next.z=tryZ;else velocity.z=0;
+// Geometry-aware horizontal collision: probe the scene from torso height before committing each axis.
+function hitsWorld(dx,dz){
+  const len=Math.hypot(dx,dz);if(len<1e-5)return false;
+  const origin=new THREE.Vector3(camera.position.x,.92,camera.position.z);
+  const direction=new THREE.Vector3(dx/len,0,dz/len);
+  ray.set(origin,direction);ray.far=.34;
+  const hits=ray.intersectObjects(scene.children,true);
+  return hits.some(h=>h.object.visible && h.object!==pcProxy && h.object!==bedProxy && h.object!==atmProxy && !h.object.userData?.noPlayerCollision);
+}
+if(!blocked(tryX,camera.position.z)&&!hitsWorld(velocity.x*dt,0))next.x=tryX;else velocity.x=0;
+if(!blocked(next.x,tryZ)&&!hitsWorld(0,velocity.z*dt))next.z=tryZ;else velocity.z=0;
 camera.position.x=next.x;camera.position.z=next.z;camera.position.y=1.62+(moving?Math.sin(bob)*.018:0);
 ray.setFromCamera(new THREE.Vector2(0,0),camera);const hits=ray.intersectObjects(interactables.map(x=>x.obj),false);near=null;if(hits.length&&hits[0].distance<2.2){near=interactables.find(x=>x.obj===hits[0].object)||null}if(near){$('#hint').textContent='TAP TO USE';$('#hint').style.opacity=1}else $('#hint').style.opacity=0;
 dust.rotation.y+=dt*.003;for(const p of smokeVolumes){p.mesh.position.x=p.base.x+Math.sin(now*.00012+p.phase)*.12;p.mesh.position.y=p.base.y+Math.sin(now*.00018+p.phase)*.045;p.mesh.position.z=p.base.z+Math.cos(now*.0001+p.phase)*.1;}
@@ -354,10 +363,12 @@ if(environmentPicker){
       try{
         const root=await loadLocalGLB(file);
         const name=file.name.toLowerCase();
-        const role=name.includes('casino')?'casino':name.includes('cafe')?'cafe':'bedroom';
+        const role=name.includes('casino')?'casino':name.includes('club')||name.includes('nightclub')?'club':name.includes('cafe')?'cafe':'bedroom';
         if(importedEnvironments[role])scene.remove(importedEnvironments[role]);
         importedEnvironments[role]=root;
         root.visible=role==='bedroom';
+        const districtX=role==='casino'?20:role==='club'?30:role==='cafe'?40:0;
+        root.position.x+=districtX;
         scene.add(root);
         if(role==='bedroom'){
           if(activeImportedEnvironment)scene.remove(activeImportedEnvironment);
@@ -366,7 +377,7 @@ if(environmentPicker){
         loaded++;
       }catch(error){failed++;console.warn('CHANCES GLB import failed:',file.name,error)}
     }
-    importStatus.textContent=loaded+' loaded'+(failed?' · '+failed+' failed':'')+'. Bedroom is the active imported environment; casino and cafe are staged for later destinations.';
+    importStatus.textContent=loaded+' loaded'+(failed?' · '+failed+' failed':'')+'. Bedroom is the active imported environment; casino, club and cafe are staged for their destinations.';
   });
 }
 function resizeGame(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));if(window.__chancesComposer)window.__chancesComposer.setSize(innerWidth,innerHeight)}
