@@ -109,14 +109,63 @@ box('ceiling',0,room.h,0,room.w,.14,room.d,ceiling);
 for(const [x,z,w,d] of [[0,-2.53,5.7,.06],[-2.53,0,.06,5.2],[2.53,0,.06,5.2],[0,2.53,5.7,.06]])box('skirting',x,.09,z,w,.18,d,trim,{cast:false});
 // stained plaster, seams and lived-in imperfections
 for(let i=0;i<24;i++){const x=(Math.random()-.5)*4.9,y=.25+Math.random()*2.3;const stain=new THREE.Mesh(new THREE.PlaneGeometry(.04+Math.random()*.22,.03+Math.random()*.18),new THREE.MeshBasicMaterial({color:0x35342e,transparent:true,opacity:.08+Math.random()*.08,depthWrite:false}));stain.position.set(x,y,-2.407);scene.add(stain)}
-// bed on floor, low cheap frame and rumpled bedding
-box('bed-base',-1.35,.19,-1.53,1.75,.28,2.15,mat('bedbase',0x292724,.95));
-box('mattress',-1.35,.39,-1.53,1.82,.25,2.22,mattress);
-box('sheet',-1.35,.535,-1.53,1.78,.045,2.16,mat('sheet',0x77736a,.95));
-box('duvet',-1.32,.64,-1.12,1.83,.22,1.32,duvet);
-const pillow=box('pillow',-1.35,.66,-2.28,.72,.18,.48,mat('pillow',0x77746e,.96));pillow.rotation.z=-.08;
-const blanket=box('crumpled-blanket',-1.2,.78,-.95,1.12,.1,.62,mat('blanket',0x242a2d,.98));blanket.rotation.z=.035;
-for(let i=0;i<5;i++){const fold=box('fabric-fold',-1.85+i*.28,.77,-1.15+Math.sin(i)*.12,.035,.035,.88,mat('fold',0x44484a,1),{cast:false});fold.rotation.z=(i-2)*.03}
+// Detailed, entirely procedural low-budget bed: timber frame, upholstered headboard,
+// layered mattress, piping, stitched seams and a naturally rumpled cloth duvet.
+const bedX=-1.35,bedZ=-1.53,bedWood=mat('bed-oak',0x30251e,.78),bedEdge=mat('bed-edge',0x171512,.82),
+  mattressSide=mat('mattress-side',0x77736d,.96),mattressTop=mat('mattress-top',0xaaa49a,.98),
+  sheetMat=mat('sheet-cotton',0xaaa69c,.99),duvetMat=mat('duvet-cotton',0x34383a,.99),
+  stitchMat=mat('stitch-thread',0x77736a,1),pillowMat=mat('pillow-cotton',0xaaa69e,.99);
+box('bed-underframe',bedX,.17,bedZ,1.91,.22,2.30,bedWood);
+box('bed-side-rail-left',bedX-.91,.27,bedZ,.09,.24,2.30,bedEdge);
+box('bed-side-rail-right',bedX+.91,.27,bedZ,.09,.24,2.30,bedEdge);
+box('bed-foot-rail',bedX,.27,bedZ+1.10,1.88,.24,.10,bedWood);
+box('bed-head-rail',bedX,.28,bedZ-1.10,1.88,.26,.12,bedWood);
+for(const x of [bedX-.78,bedX+.78])for(const z of [bedZ-.94,bedZ+.94]){
+  box('bed-short-foot',x,.105,z,.105,.21,.105,bedWood);
+  box('bed-foot-glide',x,.025,z,.11,.035,.11,bedEdge);
+}
+for(let i=0;i<9;i++)box('bed-slat',bedX,.285,bedZ-.91+i*.225,1.72,.055,.075,bedEdge,{cast:false});
+const headboard=box('padded-headboard',bedX,.68,bedZ-1.19,1.96,.82,.14,bedWood);
+box('headboard-upholstery',bedX,.70,bedZ-1.265,1.78,.68,.035,mat('headboard-fabric',0x383330,.98));
+for(let x=-.65;x<=.66;x+=.43)for(let y of [.48,.70,.91])sphere('headboard-button',bedX+x,y,bedZ-1.29,.018,metal);
+box('mattress-core',bedX,.405,bedZ,1.83,.30,2.20,mattressSide);
+box('mattress-quilt-top',bedX,.565,bedZ,1.79,.055,2.14,mattressTop);
+box('mattress-topper',bedX,.592,bedZ,1.76,.025,2.10,sheetMat);
+function bedTube(name,points,r,material){const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(12,points.length*5),r,5,false),material);mesh.name=name;mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);return mesh}
+for(const side of [-1,1]){
+ const x=bedX+side*.875;
+ bedTube('mattress-piped-edge',[[x,.57,bedZ-1.03],[x,.58,bedZ-.5],[x,.58,bedZ],[x,.58,bedZ+.5],[x,.57,bedZ+1.03]],.012,stitchMat);
+}
+for(let z=-.88;z<=.9;z+=.22){
+ const pts=[];for(let i=0;i<=18;i++){const x=bedX-.78+i*1.56/18;pts.push([x,.609+Math.sin(i*.55+z*4)*.004,bedZ+z])}
+ bedTube('mattress-quilt-stitch',pts,.0028,stitchMat);
+}
+// Parametric cloth surface gives the duvet broad soft folds rather than a cuboid.
+function makeDuvet(){
+ const w=1.78,l=1.38,nx=34,nz=30,positions=[],uv=[],indices=[];
+ for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){
+  const u=i/nx,v=j/nz,x=(u-.5)*w,z=(v-.5)*l;
+  const ridge=Math.sin(u* Math.PI*5+v*7)*.026+Math.sin(u*18-v*9)*.012;
+  const edgeDrop=Math.pow(Math.abs(u-.5)*2,5)*.075+Math.pow(Math.abs(v-.5)*2,7)*.045;
+  const y=.70+ridge-edgeDrop+Math.sin(v*9+u*4)*.012;
+  positions.push(x,y,z);uv.push(u*2.2,v*1.8);
+  if(i<nx&&j<nz){const a=j*(nx+1)+i,b=a+1,c=a+nx+1,d=c+1;indices.push(a,c,b,b,c,d)}
+ }
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();
+ const mesh=new THREE.Mesh(g,duvetMat);mesh.name='sculpted-rumpled-duvet';mesh.position.set(bedX,.0,bedZ+.34);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);
+ const under=box('duvet-weighted-edge',bedX,.655,bedZ+1.01,1.74,.10,.12,duvetMat);under.rotation.x=-.08;
+ for(let k=0;k<7;k++){const x=bedX-.70+k*.23,pts=[];for(let j=0;j<10;j++){const v=j/9;pts.push([x+Math.sin(v*5+k)*.025,.715+Math.sin(v*8+k*.8)*.018,bedZ-.28+v*1.25])}bedTube('duvet-soft-fold',pts,.009,mat('duvet-fold-'+k,0x4a4d4e,.99))}
+}
+makeDuvet();
+// Two slightly compressed pillows with raised edges and visible sewn borders.
+for(let k=0;k<2;k++){
+ const x=bedX+(k-.5)*.72,z=bedZ-.78;
+ const p=box('sleep-pillow',x,.69,z,.72,.16,.48,pillowMat);p.rotation.z=(k?-.045:.035);
+ for(const s of [-1,1])bedTube('pillow-seam',[[x-.32,.70,z+s*.20],[x-.16,.735,z+s*.225],[x,.74,z+s*.23],[x+.16,.735,z+s*.225],[x+.32,.70,z+s*.20]],.004,stitchMat);
+ bedTube('pillow-crease',[[x-.22,.76,z-.08],[x-.08,.765,z-.02],[x+.05,.76,z+.03],[x+.23,.75,z+.10]],.006,mat('pillow-crease-mat',0x817d75,1));
+}
+const tossedThrow=box('folded-foot-throw',bedX+.48,.735,bedZ+.84,.78,.075,.38,mat('throw-woven',0x262b2e,.99));tossedThrow.rotation.z=-.035;
+for(let i=0;i<6;i++){const z=bedZ+.68+i*.055;bedTube('throw-knit-rib',[[bedX+.12,.778,z],[bedX+.48,.782,z+.008],[bedX+.83,.778,z]],.003,stitchMat)}
 // desk at back wall
 box('desk-top',.72,.79,-2.00,2.25,.09,.88,wood);
 box('desk-front-apron',.72,.66,-1.55,2.1,.17,.08,cheapWood);
